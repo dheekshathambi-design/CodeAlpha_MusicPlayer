@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Advanced Music Player</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: 'Segoe UI';
+  background: linear-gradient(270deg, #1f1c2c, #928dab, #0f2027);
+  background-size: 600% 600%;
+  animation: gradientMove 10s ease infinite;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+@keyframes gradientMove {
+  0% {background-position: 0% 50%;}
+  50% {background-position: 100% 50%;}
+  100% {background-position: 0% 50%;}
+}
+
+.player {
+  width: 340px;
+  background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(10px);
+  border-radius: 15px;
+  padding: 20px;
+  text-align: center;
+  color: white;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+}
+
+img {
+  width: 100%;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+h2, p {
+  margin: 5px;
+}
+
+.controls button {
+  margin: 10px;
+  padding: 10px;
+  font-size: 18px;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.controls button:hover {
+  transform: scale(1.1);
+}
+
+input[type="range"] {
+  width: 100%;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+  max-height: 100px;
+  overflow-y: auto;
+}
+
+li {
+  padding: 5px;
+  cursor: pointer;
+}
+
+li.active {
+  background: rgba(255,255,255,0.2);
+}
+
+.time {
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="player">
+
+  <img id="cover" src="cover1.jpg">
+
+  <h2 id="title">Song</h2>
+  <p id="artist">Artist</p>
+
+  <audio id="audio"></audio>
+
+  <input type="range" id="progress" value="0">
+
+  <div class="time">
+    <span id="current">0:00</span> /
+    <span id="duration">0:00</span>
+  </div>
+
+ <div class="controls">
+  <button onclick="prevSong()">⏮</button>
+  <button onclick="togglePlay()" id="playBtn">▶</button>
+  <button onclick="nextSong()">⏭</button>
+  <button onclick="toggleRepeat()" id="repeatBtn">🔁</button>
+</div>
+
+  <input type="range" id="volume" min="0" max="1" step="0.1">
+
+  <ul id="playlist"></ul>
+
+</div>
+
+<script>
+const repeatBtn = document.getElementById("repeatBtn");
+const audio = document.getElementById("audio");
+const title = document.getElementById("title");
+const artist = document.getElementById("artist");
+const cover = document.getElementById("cover");
+const progress = document.getElementById("progress");
+const current = document.getElementById("current");
+const duration = document.getElementById("duration");
+const volume = document.getElementById("volume");
+const playlistUI = document.getElementById("playlist");
+const playBtn = document.getElementById("playBtn");
+let isRepeat = false;
+ let songs = [
+  {
+    name: "song1.mp3",
+    title: "Stars Scattered",
+    artist: "Nowoart",
+    cover: "cover1.jpg"
+  },
+  {
+    name: "song2.mp3",
+    title: "Echoes Between Silence",
+    artist: "unknown",
+    cover: "cover2.jpg"
+  },
+  {
+     name: "song3.mp3",
+    title: "No Sleep",
+    artist: "Kontraa",
+    cover: "cover3.jpg"
+  },
+];
+let index = 0;
+
+function loadSong(song) {
+  audio.src = song.name;
+  title.textContent = song.title;
+  artist.textContent = song.artist;
+  cover.src = song.cover;
+  updateActive();
+}
+
+function togglePlay() {
+  if (audio.paused) {
+    audio.play();
+    playBtn.textContent = "⏸";
+  } else {
+    audio.pause();
+    playBtn.textContent = "▶";
+  }
+}
+
+function nextSong() {
+  index = (index + 1) % songs.length;
+  loadSong(songs[index]);
+  audio.play();
+  playBtn.textContent = "⏸";
+}
+
+function prevSong() {
+  index = (index - 1 + songs.length) % songs.length;
+  loadSong(songs[index]);
+  audio.play();
+  playBtn.textContent = "⏸";
+}
+
+audio.addEventListener("timeupdate", () => {
+  if (!audio.duration) return;
+  progress.value = (audio.currentTime / audio.duration) * 100;
+
+  current.textContent = formatTime(audio.currentTime);
+  duration.textContent = formatTime(audio.duration);
+});
+
+progress.addEventListener("input", () => {
+  if (audio.duration) {
+    audio.currentTime = (progress.value / 100) * audio.duration;
+  }
+});
+
+volume.addEventListener("input", () => {
+  audio.volume = volume.value;
+});
+
+audio.addEventListener("ended", () => {
+  if (isRepeat) {
+    audio.currentTime = 0;
+    audio.play();
+  } else {
+    nextSong();
+  }
+});
+function formatTime(time) {
+  if (!time) return "0:00";
+  let min = Math.floor(time / 60);
+  let sec = Math.floor(time % 60);
+  return min + ":" + (sec < 10 ? "0" + sec : sec);
+}
+
+function loadPlaylist() {
+  songs.forEach((song, i) => {
+    let li = document.createElement("li");
+    li.textContent = song.title;
+    li.onclick = () => {
+      index = i;
+      loadSong(song);
+      audio.play();
+      playBtn.textContent = "⏸";
+    };
+    playlistUI.appendChild(li);
+  });
+}
+
+function updateActive() {
+  let items = document.querySelectorAll("li");
+  items.forEach((li, i) => {
+    li.classList.toggle("active", i === index);
+  });
+}
+function toggleRepeat() {
+  isRepeat = !isRepeat;
+
+  if (isRepeat) {
+    repeatBtn.style.color = "yellow";
+    repeatBtn.textContent = "🔁 ON";
+  } else {
+    repeatBtn.style.color = "white";
+    repeatBtn.textContent = "🔁";
+  }
+}
+// Init
+loadSong(songs[index]);
+loadPlaylist();
+volume.value = 0.5;
+</script>
+
+</body>
+</html>
